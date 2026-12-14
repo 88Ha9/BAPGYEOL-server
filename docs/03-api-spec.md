@@ -87,11 +87,11 @@
 
 | HTTP | code | 언제 | API |
 | --- | --- | --- | --- |
-| 409 | EMAIL_EXISTS | 이미 가입한 이메일이다 | 회원가입 |
+| 409 | EMAIL_EXISTS | 이미 가입한 이메일이다 | 회원가입, 이메일 바꾸기 |
 | 400 | DEVICE_CODE_INVALID | 없는 급식기 코드다 | 회원가입, 급식기 바꾸기 |
 | 409 | DEVICE_ALREADY_LINKED | 이미 다른 보호자와 연결된 급식기다 | 회원가입, 급식기 바꾸기 |
 | 401 | INVALID_CREDENTIALS | 이메일 또는 비밀번호가 틀렸다 | 로그인 |
-| 400 | PASSWORD_INCORRECT | ★ 현재 비밀번호가 틀렸다 | 비밀번호 바꾸기 |
+| 400 | PASSWORD_INCORRECT | ★ 현재 비밀번호가 틀렸다 | 비밀번호 바꾸기, 이메일 바꾸기 |
 | 501 | NOT_IMPLEMENTED | ★ MVP 이후 기능이다 (자리만 둠) | 웹 푸시 구독 |
 
 - ★ DISPENSE_FAILED는 HTTP 에러가 아니다. 기기 상태의 error_code(6-5)와 알림 type(6-9)으로만 나온다.
@@ -122,6 +122,8 @@
 | 20 | PUT /account/password | ★ 비밀번호 바꾸기 | 웹 | F-17 |
 | 21 | PUT /account/device | ★ 연결된 급식기 바꾸기 | 웹 | F-17 |
 | 22 | PUT /account/pet | ★ 반려견 이름 바꾸기 | 웹 | F-17, F-18 |
+| 23 | PUT /account/name | ★ 보호자 이름 바꾸기 | 웹 | F-17 |
+| 24 | PUT /account/email | ★ 이메일 바꾸기 | 웹 | F-17 |
 
 ## 6. 보호자 웹 API
 
@@ -294,6 +296,19 @@
 - 응답: 6-13과 같다
 - 바꾼 뒤에 만드는 알림부터 새 이름을 쓴다. 이미 만든 알림 문장은 바꾸지 않는다.
 - 에러: VALIDATION_ERROR
+
+### 6-17. 보호자 이름 바꾸기 PUT /account/name ★ (2026-12-14)
+
+- 요청: name(1~50자)
+- 응답: 6-13과 같다
+- 에러: VALIDATION_ERROR
+
+### 6-18. 이메일 바꾸기 PUT /account/email ★ (2026-12-14)
+
+- 요청: email(가입과 같은 형식), current_password(현재 비밀번호)
+- 응답: 6-13과 같다
+- 새 이메일로 인증 메일은 보내지 않고 바로 바뀐다. 로그인은 그대로 유지되고, 다음 로그인부터 새 이메일을 쓴다. 내 이메일 그대로 보내면 아무것도 바뀌지 않고 성공한다.
+- 에러: PASSWORD_INCORRECT, EMAIL_EXISTS(남이 쓰는 이메일. 대소문자만 달라도 같은 이메일이다), VALIDATION_ERROR
 
 ## 7. 급식기(Pi) API
 

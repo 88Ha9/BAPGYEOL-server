@@ -15,7 +15,7 @@
 | 급식 기록 | 급식·식사 기록을 본다 | GET /feedings |
 | 급식 설정 | 급식량과 간격을 바꾼다 | GET /settings, PUT /settings |
 | 기기 환경 ★ | 남은 사료와 사료통 온도·습도를 자세히 본다 | GET /storage, GET /settings |
-| 계정 정보 ★ | 내 정보와 연결된 급식기를 보고 바꾼다. 로그아웃한다 | GET /account, PUT /account/password, PUT /account/pet, PUT /account/device, GET /status |
+| 계정 정보 ★ | 내 정보와 연결된 급식기를 보고 바꾼다. 로그아웃한다 | GET /account, PUT /account/name, PUT /account/email, PUT /account/password, PUT /account/pet, PUT /account/device, GET /status |
 
 ## 3. 화면 이동
 
@@ -82,7 +82,7 @@
 
 ### 4-6. 계정 정보 ★ (2026-12-04)
 
-- 내 정보: 이름, 이메일, 비밀번호 바꾸기(현재 비밀번호, 새 비밀번호, 확인)
+- 내 정보: 이름과 이름 바꾸기, 이메일과 이메일 바꾸기(새 이메일, 현재 비밀번호), 비밀번호 바꾸기(현재 비밀번호, 새 비밀번호, 확인). 이름이나 이메일을 바꾸면 왼쪽 메뉴의 표시도 같이 바뀐다. (2026-12-14)
 - 반려견: 이름, 이름 바꾸기. 이름이 없는 계정은 "아직 없어요"와 입력하기를 보여준다.
 - 연결된 급식기: 기기 코드, 연결한 날, 상태, 급식기 바꾸기(새 기기 코드). 급식 기록과 급식 설정은 새 급식기로 옮긴다.
 - 로그아웃은 급식 설정에서 이 화면으로 옮겼다.
