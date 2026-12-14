@@ -1,6 +1,6 @@
 // 기기 환경 화면
-import { POLL_MS, minsAgo, fmtAgo, g } from "../util.js";
-import { app, state, $, topbar, pageHead, onError, skel } from "../ui.js";
+import { POLL_MS, esc, minsAgo, fmtAgo, g } from "../util.js";
+import { app, sheetRoot, state, $, topbar, pageHead, onError, openSheet, skel } from "../ui.js";
 
 // ---------- 기기 환경 (사료통 온도·습도·남은 사료) ----------
 const LIMIT = { temp: 30, hum: 65 }; // 02-features: 이 값부터 주의
@@ -31,13 +31,62 @@ function storageHtml(st, settings) {
     </div>`;
 }
 
+// ---------- 기기 추가정보 팝업 (읽기만 한다. GET /device-details) ----------
+const MOTOR = { idle: "대기", dispensing: "배출 중", retrieving: "회수 중", error: "오류" };
+const POWER = { init: "시작하는 중", usb_only: "USB 전원만 연결", pd: "USB-PD 전원", battery: "배터리", low_batt: "배터리 부족", fault: "전원 이상" };
+const FAULT = { "12v_uv": "12V 전압이 낮음", "12v_ov": "12V 전압이 높음", watchdog: "워치독 재시작" };
+const NA = "–";
+const none = (v) => v === null || v === undefined;
+const word = (map, v) => (none(v) ? NA : esc(Object.hasOwn(map, v) ? map[v] : v)); // 펌웨어가 값을 늘려도 그대로 보여준다
+const yesNo = (v, yes, no) => (none(v) ? NA : v ? yes : no);
+const volt = (mv) => (none(mv) ? NA : `${(mv / 1000).toFixed(2)}V`);
+
+function detailsHtml(d) {
+  if (!d) return `<div class="empty"><p class="note">아직 받은 정보가 없어요.<br>급식기가 1분마다 보내 줘요.</p></div>`;
+  const row = (t, v, cls = "") => `<div class="dt-row"><span class="note">${t}</span><b class="${cls}">${v}</b></div>`;
+  const group = (title, rows, missing) => `<section class="dt-group"><h3>${title}</h3>${rows || `<p class="note">${missing}</p>`}</section>`;
+  const { stm32, motor, power } = d;
+  const off = stm32.connected ? "정보가 없어요" : "STM32와 연결이 끊겨 알 수 없어요";
+  const m = minsAgo(d.measured_at);
+  return `${group("STM32", row("통신", stm32.connected ? "연결됨" : "끊김", stm32.connected ? "ok" : "bad")
+      + row("펌웨어", none(stm32.fw) ? NA : esc(stm32.fw)))}
+    ${group("모터", motor && row("상태", word(MOTOR, motor.state), motor.state === "error" ? "bad" : "")
+      + row("그릇", yesNo(motor.bowl_home, "제자리에 있음", "제자리가 아님"))
+      + row("아래 모터", yesNo(motor.lower_motor_enabled, "켜져 있음", "꺼져 있음")), off)}
+    ${group("전원", power && row("상태", word(POWER, power.state), power.state === "fault" ? "bad" : "")
+      + (none(power.fault) ? "" : row("이상", word(FAULT, power.fault), "bad"))
+      + row("12V 출력", yesNo(power.out_12v, "켜짐", "꺼짐"))
+      + row("12V 전압", volt(power.v12_mv)) + row("5V 전압", volt(power.v5_mv)), off)}
+    <p class="note dt-foot">${m < 1 ? "방금" : fmtAgo(m)} 보고한 값이에요</p>`;
+}
+
+async function fillDetails(el) {
+  try {
+    const d = await Api.deviceDetails();
+    if (el.isConnected) el.innerHTML = detailsHtml(d);
+  } catch (e) {
+    if (!onError(e) && el.isConnected && !el.querySelector(".dt-group")) {
+      el.innerHTML = `<p class="note">정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>`;
+    }
+  }
+}
+
+function openDetails() {
+  openSheet("기기 추가정보", `<div data-details>${skel("100%", 200, 8)}</div>`,
+    (body) => fillDetails(body.querySelector("[data-details]")), "dialog");
+}
+
 function storageView() {
-  app.innerHTML = `${topbar()}${pageHead("기기 환경")}<div id="env-body" class="set-grid">${skel("100%", 120, 40)}${skel("100%", 240, 40)}</div>`;
+  app.innerHTML = `${topbar()}${pageHead("기기 환경")}<div id="env-body" class="set-grid">${skel("100%", 120, 40)}${skel("100%", 240, 40)}</div>
+    <div class="set-grid"><span></span><div><button type="button" class="more-btn" id="more-info" aria-haspopup="dialog">추가정보</button></div></div>`;
+  $("#more-info").onclick = openDetails;
   const load = async () => {
     try {
       const [st, settings] = await Promise.all([Api.storage(), Api.getSettings()]);
       const body = $("#env-body");
       if (body) body.innerHTML = storageHtml(st, settings);
+      const open = sheetRoot.querySelector("[data-details]"); // 팝업이 열려 있으면 같이 새로 읽는다
+      if (open) fillDetails(open);
     } catch (e) { onError(e); }
   };
   load();

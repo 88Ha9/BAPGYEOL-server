@@ -275,6 +275,16 @@ main { max-width: 520px; margin: 0 auto; padding: 16px 20px 120px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .sheet-head h2 { font-size: 22px; line-height: 33px; }
 .sheet-head .icon-btn { margin-right: -10px; }
+/* 가운데에 뜨는 팝업 (기기 추가정보) */
+.scrim.dialog { align-items: center; padding: 16px; }
+.scrim.dialog .sheet { max-width: 440px; border-radius: 20px; padding: 20px 24px 24px; animation: fade .15s; }
+.dt-group + .dt-group { margin-top: 20px; }
+.dt-group h3 { font-size: 17px; line-height: 26px; margin-bottom: 4px; }
+.dt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.dt-group .dt-row:last-child { border-bottom: 0; }
+.dt-row b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.dt-foot { margin-top: 16px; }
+.more-btn { height: 48px; padding: 0 22px; margin-top: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--tint-ink); font-size: 16px; font-weight: 600; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 

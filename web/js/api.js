@@ -54,6 +54,7 @@ const Api = (() => {
     notifications: () => request("GET", "/notifications"),
     readNotification: (id) => request("POST", `/notifications/${id}/read`),
     storage: () => request("GET", "/storage"),
+    deviceDetails: () => request("GET", "/device-details"),
     account: () => request("GET", "/account"),
     changePassword: (b) => request("PUT", "/account/password", b),
     changePet: (b) => request("PUT", "/account/pet", b),
