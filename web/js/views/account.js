@@ -28,7 +28,7 @@ async function accountView() {
       ${row("이메일", esc(a.email), open("email", "바꾸기"))}
       <form id="email" class="acc-form" novalidate hidden>
         ${field("email", "새 이메일", 'type="email" autocomplete="email" placeholder="name@example.com"')}
-        ${pwField("current_password", "현재 비밀번호", "current-password")}
+        ${pwField("current_password", "현재 비밀번호", "current-password", false, "email-current_password")}
         ${actions("이메일 바꾸기")}</form>
       ${row("비밀번호", "••••••••", open("pw", "바꾸기"))}
       <form id="pw" class="acc-form" novalidate hidden>

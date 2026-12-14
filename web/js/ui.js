@@ -103,11 +103,12 @@ const field = (name, label, attrs) => `<label class="field"><span>${label}</span
 const PW_RULES = [["8자 이상", /.{8,}/], ["영어", /[A-Za-z]/], ["숫자", /[0-9]/], ["특수문자", /[!-/:-@[-`{-~]/]];
 const pwOk = (v) => PW_RULES.every(([, re]) => re.test(v));
 const PW_MSG = "아래 조건을 모두 채워 주세요";
-const pwField = (name, label, auto, rules = false) => `<div class="field"><label for="f-${name}">${label}</label>
-  <div class="pw"><input id="f-${name}" name="${name}" type="password" autocomplete="${auto}" ${rules ? `data-rules aria-describedby="r-${name}"` : ""}>
+// id는 한 화면에 같은 이름의 칸이 둘 이상일 때(계정 정보의 이메일·비밀번호 폼) 라벨이 엉키지 않게 따로 줄 수 있다
+const pwField = (name, label, auto, rules = false, id = name) => `<div class="field"><label for="f-${id}">${label}</label>
+  <div class="pw"><input id="f-${id}" name="${name}" type="password" autocomplete="${auto}" ${rules ? `data-rules aria-describedby="r-${id}"` : ""}>
     <button type="button" data-eye aria-label="비밀번호 보기" aria-pressed="false">${Icon.eye}</button></div>
   <p class="err" data-for="${name}"></p>
-  ${rules ? `<ul class="pw-rules" id="r-${name}">${PW_RULES.map(([t]) => `<li>${Icon.tick}${t}</li>`).join("")}</ul>` : ""}</div>`;
+  ${rules ? `<ul class="pw-rules" id="r-${id}">${PW_RULES.map(([t]) => `<li>${Icon.tick}${t}</li>`).join("")}</ul>` : ""}</div>`;
 const drawRules = (input) => input.closest(".field").querySelectorAll(".pw-rules li").forEach((li, i) => li.classList.toggle("on", PW_RULES[i][1].test(input.value)));
 app.addEventListener("input", (ev) => { if (ev.target.matches("[data-rules]")) drawRules(ev.target); });
 app.addEventListener("reset", (ev) => setTimeout(() => ev.target.querySelectorAll("[data-rules]").forEach(drawRules)));
