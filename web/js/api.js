@@ -57,6 +57,8 @@ const Api = (() => {
     account: () => request("GET", "/account"),
     changePassword: (b) => request("PUT", "/account/password", b),
     changePet: (b) => request("PUT", "/account/pet", b),
+    changeName: (b) => request("PUT", "/account/name", b),
+    changeEmail: (b) => request("PUT", "/account/email", b),
     changeDevice: (b) => request("PUT", "/account/device", b),
   };
 })();
