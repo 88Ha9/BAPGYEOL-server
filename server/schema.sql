@@ -95,3 +95,17 @@ CREATE TABLE device_details (
   received_at DATETIME NOT NULL,
   FOREIGN KEY (device_id) REFERENCES devices(id)
 );
+
+CREATE TABLE motor_commands (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  device_id INT NOT NULL,
+  action VARCHAR(12) NOT NULL,    -- dispense, retrieve, tray, stop
+  args JSON NOT NULL,             -- 검증한 값 (g, dir)
+  status ENUM('pending','sent','done','failed','expired','canceled') NOT NULL DEFAULT 'pending',
+  result_code VARCHAR(30) NULL,
+  created_at DATETIME NOT NULL,
+  sent_at DATETIME NULL,
+  finished_at DATETIME NULL,
+  KEY idx_device_status (device_id, status, id),
+  FOREIGN KEY (device_id) REFERENCES devices(id)
+);

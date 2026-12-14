@@ -55,6 +55,9 @@ const Api = (() => {
     readNotification: (id) => request("POST", `/notifications/${id}/read`),
     storage: () => request("GET", "/storage"),
     deviceDetails: () => request("GET", "/device-details"),
+    // /admin 페이지만 쓴다 (시연 모드 모터 제어)
+    adminCommands: () => request("GET", "/admin/commands"),
+    adminSend: (b) => request("POST", "/admin/commands", b),
     account: () => request("GET", "/account"),
     changePassword: (b) => request("PUT", "/account/password", b),
     changePet: (b) => request("PUT", "/account/pet", b),

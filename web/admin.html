@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FCFAF7">
+<meta name="robots" content="noindex">
+<title>밥결 · 모터 제어</title>
+<script src="/js/theme.js"></script>
+<link rel="icon" type="image/png" href="/img/logo.png">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  /* /admin 전용. 보호자 웹 CSS는 건드리지 않는다 */
+  main.adm { max-width: 760px; padding-bottom: 60px; }
+  .adm h1 { font-size: 22px; line-height: 30px; margin: 4px 0 2px; }
+  .adm h2 { font-size: 17px; line-height: 24px; margin: 0 0 10px; }
+  .adm section { border-top: 1px solid var(--line); padding: 16px 0; }
+  .adm .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+  .adm .chip { padding: 2px 12px; border-radius: 999px; background: var(--tint-soft); color: var(--tint-ink); font-size: 14px; }
+  .adm .chip.ok { color: var(--ok); } .adm .chip.bad { color: var(--danger); }
+  .adm .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .adm .cell { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .adm .cell span { display: block; font-size: 13px; color: var(--text-2); }
+  .adm .cell b { font-family: var(--num); font-size: 20px; }
+  .adm .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .adm label { font-size: 14px; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+  .adm input[type=number], .adm select { width: 92px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); }
+  .adm input[type=range] { width: 150px; }
+  .adm .btn { padding: 10px 16px; border-radius: 12px; background: var(--control); font-weight: 700; min-height: 44px; }
+  .adm .btn.go { background: var(--brand); color: var(--on-brand); }
+  .adm .btn.stop { background: var(--danger); color: #fff; width: 100%; min-height: 60px; font-size: 20px; }
+  .adm .btn:disabled { opacity: .4; }
+  .adm .msg { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--tint-soft); }
+  .adm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .adm td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .adm .st-done { color: var(--ok); } .adm .st-failed { color: var(--danger); } .adm .st-sent, .adm .st-pending { color: var(--tint-ink); }
+  .adm .st-expired, .adm .st-canceled { color: var(--text-2); }
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>모터 제어</h1>
+  <p class="note">시연 모드에서는 여기서 누른 것만 모터로 갑니다. 카메라나 급식 순서가 저절로 보내는 명령은 없습니다. 센서는 그대로 읽습니다.</p>
+  <div class="chips" id="chips"></div>
+  <p class="msg" id="notice" hidden></p>
+
+  <section>
+    <button type="button" class="btn stop" id="stop" disabled>멈춤</button>
+  </section>
+
+  <section>
+    <h2>센서</h2>
+    <div class="grid" id="sensors"></div>
+  </section>
+
+  <section>
+    <h2>급식 모터 (MG996R)</h2>
+    <div class="row">
+      <label>양 <input type="number" id="g" min="1" max="500" value="50"> g</label>
+      <button type="button" class="btn go" data-act="dispense" disabled>배출</button>
+    </div>
+    <p class="small">그릇 무게를 보며 그 양에서 멈춥니다. 서버 급식 기록은 만들지 않습니다.</p>
+  </section>
+  <section>
+    <h2>하단 모터 (밥그릇 옮기기)</h2>
+    <div class="row">
+      <button type="button" class="btn go" data-act="tray" data-dir="in" disabled>안쪽으로</button>
+      <button type="button" class="btn go" data-act="tray" data-dir="out" disabled>앞으로</button>
+      <button type="button" class="btn go" data-act="tray" data-dir="stop" disabled>하단 모터 멈춤</button>
+    </div>
+    <p class="small">펌웨어 0.2부터 됩니다. 멈추지 않아도 5초 뒤 저절로 멈추고, 배출 중에는 움직이지 않습니다.</p>
+  </section>
+  <section>
+    <h2>칸막이 (SG90)</h2>
+    <div class="row">
+      <button type="button" class="btn go" data-act="retrieve" disabled>회수</button>
+    </div>
+    <p class="small">그릇을 옮기고 칸막이로 남은 사료를 버리는 순서입니다. SG90이 달려 있지 않으면 기기가 거절하고, 아래 목록에 "실패"로 남습니다.</p>
+  </section>
+
+  <section>
+    <h2>보낸 명령</h2>
+    <table><tbody id="log"></tbody></table>
+  </section>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

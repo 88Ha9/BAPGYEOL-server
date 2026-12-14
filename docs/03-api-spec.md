@@ -93,6 +93,9 @@
 | 401 | INVALID_CREDENTIALS | 이메일 또는 비밀번호가 틀렸다 | 로그인 |
 | 400 | PASSWORD_INCORRECT | ★ 현재 비밀번호가 틀렸다 | 비밀번호 바꾸기, 이메일 바꾸기 |
 | 501 | NOT_IMPLEMENTED | ★ MVP 이후 기능이다 (자리만 둠) | 웹 푸시 구독 |
+| 403 | DEMO_ONLY | ★ 시연용 계정이 아니다 | 모터 제어 명령 만들기 |
+| 409 | BUSY | ★ 급식기가 가져가지 않은 명령이 5개 쌓였다 (멈춤은 받는다) | 모터 제어 명령 만들기 |
+| 409 | ALREADY_REPORTED | ★ 이미 결과를 보고한 명령이다 | 모터 명령 결과 보고 |
 
 - ★ DISPENSE_FAILED는 HTTP 에러가 아니다. 기기 상태의 error_code(6-5)와 알림 type(6-9)으로만 나온다.
 
@@ -126,6 +129,10 @@
 | 24 | GET /device-details | ★ 기기 세부정보 보기 | 웹 | F-16 |
 | 25 | PUT /account/name | ★ 보호자 이름 바꾸기 | 웹 | F-17 |
 | 26 | PUT /account/email | ★ 이메일 바꾸기 | 웹 | F-17 |
+| 27 | GET /admin/commands | ★ 모터 제어 명령 보기 (/admin 페이지) | 웹 | 시연 |
+| 28 | POST /admin/commands | ★ 모터 제어 명령 만들기 (시연용 계정만) | 웹 | 시연 |
+| 29 | GET /device/motor-commands | ★ 급식기가 모터 명령 가져가기 (시연 모드일 때 1초마다) | 급식기 | 시연 |
+| 30 | PATCH /device/motor-commands/{id} | ★ 모터 명령 결과 보고 | 급식기 | 시연 |
 
 ## 6. 보호자 웹 API
 
@@ -312,6 +319,26 @@
 - 새 이메일로 인증 메일은 보내지 않고 바로 바뀐다. 로그인은 그대로 유지되고, 다음 로그인부터 새 이메일을 쓴다. 내 이메일 그대로 보내면 아무것도 바뀌지 않고 성공한다.
 - 에러: PASSWORD_INCORRECT, EMAIL_EXISTS(남이 쓰는 이메일. 대소문자만 달라도 같은 이메일이다), VALIDATION_ERROR
 
+### 6-19. 시연 모드 모터 제어 GET·POST /admin/commands ★ (2026-12-14)
+
+발표 시연에서 급식기의 모터를 사람이 직접 움직이는 데 쓴다. 화면은 `/admin` 페이지(web/admin.html)이고, 보호자 웹 어디에도 링크가 없다. 주소를 직접 쳐서 들어가며, 보호자 웹과 같은 로그인을 쓴다. 시연용 계정(`users.demo_mode = 1`, `manage.py demo 이메일 on`)이 아니면 만들 수 없다.
+
+**GET /admin/commands** — 응답: demo(true/false), commands(최근 10개, 최신 순). 시연용 계정이 아니면 demo가 false이고 commands는 빈 배열이다. 연결된 급식기가 없으면 FORBIDDEN(403).
+
+**POST /admin/commands** — 요청: action과 그 값. STM32 펌웨어가 아는 명령만 있다 (BAPGYEOL 저장소 `docs/07-stm32-protocol.md`).
+
+| action | 값 | STM32로 가는 명령 |
+| --- | --- | --- |
+| dispense | g(1~500) | `dispense` 급식 모터(MG996R)를 돌려 g만큼 배출. 서버 급식 기록은 만들지 않는다 |
+| retrieve | — | `retrieve` 그릇을 옮기고 칸막이(SG90)로 남은 사료 회수. SG90이 없거나 보류면 기기가 DISABLED로 거절한다 |
+| tray | dir(in, out, stop) | `tray` 하단 모터를 안쪽·앞으로, 또는 멈춤. 펌웨어 0.2부터. 멈추지 않아도 5초 뒤 멈춘다 |
+| stop | — | `stop`과 `tray stop`. 배출·회수·하단 모터를 모두 멈춘다 |
+
+- 응답 201: id, action, args, status(pending). 목록의 항목은 id, action, args, status, result_code, created_at, finished_at이다.
+- status: pending(급식기가 아직 안 가져감), sent(가져감), done(STM32가 시작했다고 답함), failed(result_code에 이유), expired(10초 안에 못 가져가 버림), canceled(멈춤이나 시연 모드 끄기로 취소).
+- 틀린 값은 VALIDATION_ERROR(400), 본문에 없는 칸은 버린다. 시연용 계정이 아니면 DEMO_ONLY(403).
+- 안전: 급식기가 `BAPGYEOL_MOTOR_COMMAND_TTL_SEC`(기본 10초) 안에 가져가지 않은 명령은 버린다. 급식기가 꺼져 있다 켜져도 한참 전에 누른 버튼으로 모터가 돌지 않는다. 멈춤을 누르면 대기 중인 명령은 모두 취소된다. 못 가져간 명령이 5개 쌓이면 새 명령은 BUSY(409)로 거절하되, 멈춤은 언제나 받는다.
+
 ## 7. 급식기(Pi) API
 
 ### 7-1. 급식 설정 가져오기 GET /device/settings
@@ -425,6 +452,14 @@
 
 - 응답: received_at, measured_at, stm32, motor, power (모양은 위 요청과 같다). 한 번도 받은 적 없으면 data가 null이다. 연결된 급식기가 없으면 FORBIDDEN(403).
 - 경고(전압이 범위를 벗어났는지 등)는 아직 만들지 않았다. 12V 허용 범위가 정해지지 않았다.
+
+### 7-8. 모터 명령 가져가기·결과 보고 GET·PATCH /device/motor-commands ★ (2026-12-14)
+
+시연 모드(7-1의 demo가 true)일 때만 쓴다. 시연 모드에서 급식기가 STM32로 보내는 모터 명령은 이 명령뿐이다. 앉기·회수·시간 초과로 저절로 보내던 `dispense`, `retrieve`, `stop`은 보내지 않는다. 센서(`read`, `power`)와 보고(7-5, 7-6, 7-7)는 그대로 한다.
+
+**GET /device/motor-commands** — 응답: commands(오래된 것부터 최대 10개). 각 항목은 id, action, 그 값(g, dir)이다. 한 번 준 명령은 다시 주지 않는다(모터가 두 번 돌면 안 된다). 시연용 계정이 아니면 빈 배열을 주고, 남은 명령은 취소한다. 급식기는 시연 모드일 때 1초마다 부른다. 서버에 닿지 않으면 5초 쉰다. 서버가 이 주소를 모르면(404) 한 번 로그만 남긴다.
+
+**PATCH /device/motor-commands/{id}** — 요청: status(done, failed), code(실패 이유. 30자 이하). 응답: received_at. `sent`인 명령만 끝낼 수 있다. 없거나 다른 기기의 명령이면 NOT_FOUND(404), 이미 보고했으면 ALREADY_REPORTED(409). 급식기가 알려 주는 code: DISABLED, BUSY(STM32가 다른 동작 중), NO_STM32, NO_ANSWER, NOT_DEMO, BAD_VALUE, BAD_COMMAND, 또는 STM32의 에러 코드.
 
 ## 8. 급식 한 번의 호출 순서
 

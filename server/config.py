@@ -55,6 +55,9 @@ class Config:
     HIGH_TEMP_C = _env("BAPGYEOL_HIGH_TEMP_C", 30.0, float)
     HIGH_HUMIDITY_PCT = _env("BAPGYEOL_HIGH_HUMIDITY_PCT", 65.0, float)
 
+    # 시연 모드 모터 제어(/admin): 이 시간이 지나도록 급식기가 가져가지 않은 명령은 버린다. 늦게 모터가 도는 것을 막는다
+    MOTOR_COMMAND_TTL_SEC = _env("BAPGYEOL_MOTOR_COMMAND_TTL_SEC", 10, int)
+
     # 서버 실행
     HOST = _env("BAPGYEOL_HOST", "0.0.0.0")
     PORT = _env("BAPGYEOL_PORT", 8080, int)

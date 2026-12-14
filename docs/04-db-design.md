@@ -18,6 +18,7 @@
 | device_status | 급식기의 마지막 상태 | 상태 보고, 상태 보기 |
 | sensor_readings | 사료통 온도·습도·사료 무게를 1분마다 쌓는다 | 사료통 상태 보고, 사료통 상태 보기 |
 | device_details ★ | 기기 세부정보(STM32 연결, 모터, 전원)의 마지막 보고 | 기기 세부정보 보고, 기기 세부정보 보기 |
+| motor_commands ★ | 시연 모드에서 /admin이 만든 모터 명령과 그 결과 | 모터 제어 명령, 급식기의 명령 가져가기·결과 보고 |
 
 ## 3. 관계 (ERD)
 
@@ -157,9 +158,25 @@ result가 바뀌는 순서는 다음과 같다.
 
 이미 만든 DB에는 `python server/manage.py migrate`가 이 테이블을 `CREATE TABLE IF NOT EXISTS`로 만든다.
 
+### 4-9. motor_commands ★ (2026-12-14)
+
+시연 모드의 /admin 페이지가 만든 모터 명령. 급식기가 가져가 실행하고 결과를 적는다. 오래된 줄은 지우지 않는다(시연 기록).
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| id | BIGINT | 기본키 |
+| device_id | INT | devices의 id |
+| action | VARCHAR(12) | dispense, retrieve, tray, stop |
+| args | JSON | 검증한 값(g, dir). 허용 목록의 칸만 저장한다 |
+| status | ENUM | pending, sent, done, failed, expired, canceled |
+| result_code | VARCHAR(30) | 실패 이유. 없으면 NULL |
+| created_at, sent_at, finished_at | DATETIME | 만든·급식기가 가져간·끝난 시각 |
+
+이미 만든 DB에는 `python server/manage.py migrate`가 이 테이블을 만든다.
+
 ## 5. 만드는 SQL
 
-`server/schema.sql`을 본다. (4-1~4-8의 표와 같은 내용이다.)
+`server/schema.sql`을 본다. (4-1~4-9의 표와 같은 내용이다.)
 
 ## 6. 계산 규칙
 

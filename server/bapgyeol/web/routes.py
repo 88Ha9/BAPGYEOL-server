@@ -9,6 +9,12 @@ def index():
     return send_from_directory(current_app.config["WEB_DIR"], "index.html")
 
 
+@bp.get("/admin")
+def admin():
+    """시연 모드 모터 제어 페이지. 보호자 웹 어디에도 링크가 없고, 주소를 직접 쳐서 들어간다."""
+    return send_from_directory(current_app.config["WEB_DIR"], "admin.html")
+
+
 @bp.get("/<path:path>")
 def static_file(path):
     if path == "api" or path.startswith("api/"):  # 없는 API는 JSON 404

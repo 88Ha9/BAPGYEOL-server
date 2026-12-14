@@ -23,7 +23,7 @@ from config import Config  # noqa: E402
 
 SCHEMA = Path(__file__).resolve().parent / "schema.sql"
 TABLES_DROP_ORDER = (
-    "notifications", "sensor_readings", "device_status", "device_details", "feedings",
+    "motor_commands", "notifications", "sensor_readings", "device_status", "device_details", "feedings",
     "feeding_settings", "devices", "users",
 )
 
@@ -66,6 +66,7 @@ NEW_COLUMNS = (
 # 처음 만든 뒤에 더한 테이블. 만드는 SQL은 schema.sql에서 가져온다.
 NEW_TABLES = (
     "device_details",  # 2026-12-14 기기 세부정보
+    "motor_commands",  # 2026-12-14 시연 모드 모터 제어 (/admin)
 )
 
 

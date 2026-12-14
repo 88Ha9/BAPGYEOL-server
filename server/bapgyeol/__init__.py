@@ -8,6 +8,7 @@
   notifications/  화면 알림 (4.6)
   status/         급식기 상태 (4.5)
   details/        기기 세부정보 (STM32 연결, 모터, 전원)
+  admin/          시연 모드 모터 제어 (/admin 페이지가 쓰는 API)
   storage/        사료통 온도·습도·무게 (4.5)
   web/            보호자 웹 화면 내려주기
 """
@@ -38,6 +39,7 @@ def create_app(overrides=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     from .accounts import routes as accounts
+    from .admin import routes as admin
     from .details import routes as details
     from .feedings import routes_device as feedings_device
     from .feedings import routes_user as feedings_user
@@ -49,11 +51,11 @@ def create_app(overrides=None):
 
     # 보호자 웹 API: /api/v1/...
     for bp in (accounts.user_bp, settings.user_bp, status.user_bp, feedings_user.user_bp,
-               notifications.user_bp, storage.user_bp, details.user_bp):
+               notifications.user_bp, storage.user_bp, details.user_bp, admin.user_bp):
         app.register_blueprint(bp, url_prefix="/api/v1")
     # 급식기 API: /api/v1/device/...
     for bp in (settings.device_bp, feedings_device.device_bp, status.device_bp, storage.device_bp,
-               details.device_bp):
+               details.device_bp, admin.device_bp):
         app.register_blueprint(bp, url_prefix="/api/v1/device")
     app.register_blueprint(web.bp)  # 마지막: / 와 web/ 정적 파일
 

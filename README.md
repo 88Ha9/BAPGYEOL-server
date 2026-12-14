@@ -55,6 +55,7 @@ server/                Flask 서버
     status/                급식기 상태
     storage/               사료통 온도·습도·무게
     details/               기기 세부정보 (STM32 연결, 모터, 전원)
+    admin/                 시연 모드 모터 제어 (/admin 페이지가 쓰는 API)
     web/                   web/ 폴더를 / 에서 보여준다
 web/                   보호자 웹: css/style.css, js/api.js(API), js/icons.js(아이콘)
                        js/app.js(주소·메뉴), js/ui.js·util.js(공통), js/views/(화면별)
@@ -143,6 +144,17 @@ sudo loginctl enable-linger $USER    # 로그인하지 않아도 켜지자마자
 
 `qr/` 폴더에 이름 주소·IP 주소 두 장(SVG)이 생긴다. 주소가 바뀌면 다시 만든다.
 
+## 시연 모드 모터 제어 (/admin)
+
+발표 시연에서 모터를 사람이 직접 움직이는 숨은 페이지다. 보호자 웹 어디에도 링크가 없다.
+
+1. 시연용 계정을 켠다: `python server/manage.py demo 이메일 on`. 그 계정으로 급식 설정(6-4)도 한 번 저장해 둔다. 설정이 비어 있으면 서버가 시연 여부를 급식기에 알려 주지 않는다.
+2. 보호자 웹(`/`)에서 그 계정으로 로그인한 뒤 주소창에 `/admin`을 친다.
+3. 급식기(BAPGYEOL 통역 프로그램)는 시연 모드가 되면 **저절로는 모터 명령을 하나도 보내지 않는다**(앉음 → 배출, 회수, 시간 초과 멈춤 모두). 이 페이지에서 누른 것(배출 g, 하단 모터 안쪽·앞으로·멈춤, 회수, 전체 멈춤)만 1초 안에 STM32로 간다. 센서(무게·온습도·전압)는 그대로 읽어 서버에 올리고 페이지 위쪽에 보여 준다.
+4. 시연용 계정이 아니면 명령을 만들 수 없다. 급식기가 10초 안에 못 가져간 명령은 버려지고, 멈춤을 누르면 대기 중인 명령이 모두 취소된다.
+
+API는 [docs/03-api-spec.md](docs/03-api-spec.md) 6-19, 7-8.
+
 ## 테스트
 
 `bapgyeol_test` DB를 같은 방법으로 만들고 돌린다. MySQL이 없으면 돌지 않는다.
@@ -159,8 +171,8 @@ sudo loginctl enable-linger $USER    # 로그인하지 않아도 켜지자마자
 | --- | --- |
 | [docs/01-mvp-scope.md](docs/01-mvp-scope.md) | MVP 범위 |
 | [docs/02-features.md](docs/02-features.md) | 기능명세서 (F-01~F-18) |
-| [docs/03-api-spec.md](docs/03-api-spec.md) | API 명세서 (API 22개, 응답·에러 형식) |
-| [docs/04-db-design.md](docs/04-db-design.md) | DB 설계 (테이블 8개, 계산 규칙) |
+| [docs/03-api-spec.md](docs/03-api-spec.md) | API 명세서 (API 30개, 응답·에러 형식) |
+| [docs/04-db-design.md](docs/04-db-design.md) | DB 설계 (테이블 9개, 계산 규칙) |
 | [docs/06-screens.md](docs/06-screens.md) | 웹 화면 명세 |
 | [docs/기능명세서.md](docs/기능명세서.md) | 기능명세서 원문 |
 
