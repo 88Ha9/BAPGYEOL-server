@@ -142,7 +142,8 @@ def test_account_info(client, owner):
     assert d["device"]["device_code"] == "BG-0001" and d["device"]["linked_at"].endswith("+09:00")
     assert "password" not in str(d)
     for method, path in (("get", "/account"), ("put", "/account/password"), ("put", "/account/device"),
-                         ("put", "/account/pet")):
+                         ("put", "/account/pet"), ("put", "/account/name"),
+                         ("put", "/account/email")):
         assert getattr(client, method)("/api/v1" + path).status_code == 401
 
 
@@ -211,6 +212,49 @@ def test_change_pet_name(owner, sql, clock):
     owner.full_meal(clock.t - timedelta(minutes=20))
     message = lambda: owner.get("/notifications").get_json()["data"]["items"][0]["message"]
     assert message().startswith("콩이가 오") and message().endswith("98g 잘 먹었어요.")
+
+
+def test_change_name(owner):
+    assert owner.put("/account/name", {"name": "  "}).status_code == 400
+    assert owner.put("/account/name", {"name": "가" * 51}).status_code == 400
+    r = owner.put("/account/name", {"name": " 여은혜 "})
+    assert r.status_code == 200 and r.get_json()["data"]["name"] == "여은혜"
+    assert owner.get("/account").get_json()["data"]["name"] == "여은혜"
+
+
+def test_change_email(client, sql, owner):
+    make_owner(client, sql, email="other@example.com", code="BG-0002")
+    # 틀린 비밀번호, 형식, 필수값
+    r = owner.put("/account/email", {"email": "new@example.com", "current_password": "wrong-pass"})
+    assert r.status_code == 400 and err(r)["code"] == "PASSWORD_INCORRECT"
+    assert sql("SELECT email FROM users WHERE id = %s", (owner.user_id,))[0]["email"] == "owner@example.com"
+    r = owner.put("/account/email", {"email": "bad", "current_password": PASSWORD})
+    assert r.status_code == 400 and err(r)["fields"][0]["field"] == "email"
+    assert owner.put("/account/email", {"email": "new@example.com"}).status_code == 400
+    # 남이 쓰는 이메일 (대소문자만 달라도 중복)
+    for taken in ("other@example.com", "OTHER@example.com"):
+        r = owner.put("/account/email", {"email": taken, "current_password": PASSWORD})
+        assert r.status_code == 409 and err(r)["code"] == "EMAIL_EXISTS"
+    # 내 이메일 그대로는 에러가 아니다
+    r = owner.put("/account/email", {"email": "owner@example.com", "current_password": PASSWORD})
+    assert r.status_code == 200
+    # 성공: 앞뒤 공백은 잘리고, 로그인 이메일이 바뀌고, 토큰은 유지된다
+    r = owner.put("/account/email", {"email": " new@example.com ", "current_password": PASSWORD})
+    assert r.status_code == 200 and r.get_json()["data"]["email"] == "new@example.com"
+    assert owner.get("/account").status_code == 200
+    login = lambda e: client.post("/api/v1/auth/login", json={"email": e, "password": PASSWORD})
+    assert login("owner@example.com").status_code == 401
+    assert login("new@example.com").status_code == 200
+
+
+def test_change_email_race_is_conflict(client, sql, owner, monkeypatch):
+    """조회 때는 비어 있었는데 UPDATE 때 DB UNIQUE에 걸리는 경우도 EMAIL_EXISTS."""
+    make_owner(client, sql, email="other@example.com", code="BG-0002")
+    from bapgyeol.common import db
+    real_one = db.one
+    monkeypatch.setattr(db, "one", lambda q, a=None: None if "WHERE email" in q else real_one(q, a))
+    r = owner.put("/account/email", {"email": "other@example.com", "current_password": PASSWORD})
+    assert r.status_code == 409 and err(r)["code"] == "EMAIL_EXISTS"
 
 
 def test_meal_message_names():

@@ -7,7 +7,7 @@ from ..common.auth import check_secret, hash_secret, issue_token, user_required
 from ..common.errors import ApiError, Validator, ok
 from ..common.http import body, require_device
 from ..feedings.rules import close_stale_feedings
-from .service import account_out, find_free_device, new_password
+from .service import account_out, find_free_device, new_email, new_password
 
 user_bp = Blueprint("accounts", __name__)
 
@@ -26,9 +26,7 @@ def _dummy():
 @user_bp.post("/auth/signup")
 def signup():
     v = Validator(body())
-    email = v.string("email", max_len=255)
-    if email and ("@" not in email or email.startswith("@") or email.endswith("@")):
-        v.fail("email", "이메일 형식이 아님")
+    email = new_email(v, "email")
     password = new_password(v, "password")
     name = v.string("name", max_len=50)
     pet_name = v.string("pet_name", max_len=20)
@@ -126,4 +124,35 @@ def change_pet():
     pet_name = v.string("pet_name", max_len=20)
     v.check()
     db.execute("UPDATE users SET pet_name = %s WHERE id = %s", (pet_name, g.user_id))
+    return ok(account_out(g.user_id))
+
+
+# 23. 보호자 이름 바꾸기
+@user_bp.put("/account/name")
+@user_required
+def change_name():
+    v = Validator(body())
+    name = v.string("name", max_len=50)
+    v.check()
+    db.execute("UPDATE users SET name = %s WHERE id = %s", (name, g.user_id))
+    return ok(account_out(g.user_id))
+
+
+# 24. 이메일 바꾸기. 로그인 ID라서 현재 비밀번호를 확인한다. 로그인은 그대로 유지한다
+@user_bp.put("/account/email")
+@user_required
+def change_email():
+    v = Validator(body())
+    email = new_email(v, "email")
+    current = v.string("current_password")
+    v.check()
+    user = db.one("SELECT password_hash FROM users WHERE id = %s", (g.user_id,))
+    if not check_secret(current, user["password_hash"]):
+        raise ApiError(400, "PASSWORD_INCORRECT", "현재 비밀번호가 맞지 않습니다.")
+    if db.one("SELECT id FROM users WHERE email = %s AND id <> %s", (email, g.user_id)):
+        raise ApiError(409, "EMAIL_EXISTS", "이미 가입한 이메일입니다.")
+    try:
+        db.execute("UPDATE users SET email = %s WHERE id = %s", (email, g.user_id))
+    except pymysql.err.IntegrityError:
+        raise ApiError(409, "EMAIL_EXISTS", "이미 가입한 이메일입니다.")
     return ok(account_out(g.user_id))

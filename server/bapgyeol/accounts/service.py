@@ -25,6 +25,14 @@ def pet_name_of(user_id):
     return user["pet_name"] if user else None
 
 
+def new_email(v, field):
+    """새로 정하는 이메일. 가입과 이메일 바꾸기에서 같이 쓴다."""
+    email = v.string(field, max_len=255)
+    if email and ("@" not in email or email.startswith("@") or email.endswith("@")):
+        v.fail(field, "이메일 형식이 아님")
+    return email
+
+
 def new_password(v, field):
     """새로 정하는 비밀번호. 8자 이상, 영어·숫자·특수문자를 하나씩 이상, bcrypt가 보는 72바이트 이하.
     로그인에서는 검사하지 않아서 규칙이 생기기 전에 정한 비밀번호도 그대로 쓴다."""
