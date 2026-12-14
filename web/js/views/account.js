@@ -21,7 +21,16 @@ async function accountView() {
   const actions = (text) => `<p class="err form-err" data-for="form" role="alert"></p>
     <div class="acc-actions"><button type="submit" class="btn">${text}</button><button type="button" class="btn plain" data-cancel>취소</button></div>`;
   body.innerHTML = `
-    <section class="acc set-grid"><h2 class="h2">내 정보</h2><div>${row("보호자", esc(a.name))}${row("이메일", esc(a.email))}${row("비밀번호", "••••••••", open("pw", "바꾸기"))}
+    <section class="acc set-grid"><h2 class="h2">내 정보</h2><div>${row("보호자", esc(a.name), open("name", "바꾸기"))}
+      <form id="name" class="acc-form" novalidate hidden>
+        ${field("name", "보호자 이름", 'autocomplete="name" maxlength="50"')}
+        ${actions("저장하기")}</form>
+      ${row("이메일", esc(a.email), open("email", "바꾸기"))}
+      <form id="email" class="acc-form" novalidate hidden>
+        ${field("email", "새 이메일", 'type="email" autocomplete="email" placeholder="name@example.com"')}
+        ${pwField("current_password", "현재 비밀번호", "current-password")}
+        ${actions("이메일 바꾸기")}</form>
+      ${row("비밀번호", "••••••••", open("pw", "바꾸기"))}
       <form id="pw" class="acc-form" novalidate hidden>
         <input type="text" name="username" autocomplete="username" value="${esc(a.email)}" hidden>
         ${pwField("current_password", "현재 비밀번호", "current-password")}
@@ -76,6 +85,28 @@ async function accountView() {
     await Api.changePassword({ current_password: v.current_password, new_password: v.new_password });
     toggle("pw", false);
     toast("ok", "비밀번호를 바꿨어요");
+  });
+  // 왼쪽 메뉴의 이름·이메일 표시를 새 값으로 고친다 (메뉴는 화면을 옮길 때만 다시 그려진다)
+  const refreshMe = () => Api.account().then((a) => {
+    store.set(KEY.name, a.name);
+    store.set(KEY.email, a.email);
+    const me = document.querySelector(".me");
+    if (me) { me.querySelector("b").textContent = `${a.name}님`; me.querySelector("span").textContent = a.email; }
+  }).catch(() => {});
+  submit("name", (v) => (v.name.trim() ? null : ["name", "보호자 이름을 입력해 주세요"]),
+  async (v) => {
+    await Api.changeName({ name: v.name });
+    toast("ok", "보호자 이름을 저장했어요");
+    await refreshMe();
+    if (location.hash === "#/account") accountView();
+  });
+  submit("email", (v) => (!v.email.trim() ? ["email", "이메일을 입력해 주세요"]
+    : !v.current_password ? ["current_password", "현재 비밀번호를 입력해 주세요"] : null),
+  async (v) => {
+    await Api.changeEmail({ email: v.email, current_password: v.current_password });
+    toast("ok", "이메일을 바꿨어요");
+    await refreshMe();
+    if (location.hash === "#/account") accountView();
   });
   submit("pet", (v) => (v.pet_name.trim() ? null : ["pet_name", "반려견 이름을 입력해 주세요"]),
   async (v) => {
