@@ -87,3 +87,11 @@ CREATE TABLE sensor_readings (
   KEY idx_device_measured (device_id, measured_at),
   FOREIGN KEY (device_id) REFERENCES devices(id)
 );
+
+CREATE TABLE device_details (
+  device_id INT PRIMARY KEY,
+  measured_at DATETIME NOT NULL,
+  details JSON NOT NULL,          -- 검증한 stm32, motor, power
+  received_at DATETIME NOT NULL,
+  FOREIGN KEY (device_id) REFERENCES devices(id)
+);

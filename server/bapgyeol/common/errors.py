@@ -74,6 +74,17 @@ class Validator:
             return None
         return v
 
+    def boolean(self, name, required=True):
+        v = self.body.get(name)
+        if v is None:
+            if required:
+                self.fail(name, "필수값")
+            return None
+        if not isinstance(v, bool):
+            self.fail(name, "true/false가 아님")
+            return None
+        return v
+
     def number(self, name, required=True):
         v = self.body.get(name)
         if v is None:

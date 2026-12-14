@@ -25,7 +25,7 @@ from bapgyeol.common import timeutil  # noqa: E402
 TEST_DB = os.environ.get("BAPGYEOL_TEST_DB_NAME", "bapgyeol_test")
 assert TEST_DB != Config.DB_NAME, "테스트 DB 이름이 운영 DB와 같으면 안 된다"
 
-TABLES = ("notifications", "sensor_readings", "device_status", "feedings",
+TABLES = ("notifications", "sensor_readings", "device_status", "device_details", "feedings",
           "feeding_settings", "devices", "users")
 PASSWORD = "test-pass-1234"
 

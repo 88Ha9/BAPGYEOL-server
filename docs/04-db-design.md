@@ -4,7 +4,7 @@
 
 ## 1. 이 문서는
 
-밥결 서버(Raspberry Pi의 MySQL)에 저장할 테이블을 정한 문서다. 1.4 API 명세서의 이름과 값에 맞췄다. MVP에 필요한 7개 테이블만 다룬다. (v0.2, 2026-11-23)
+밥결 서버(Raspberry Pi의 MySQL)에 저장할 테이블을 정한 문서다. 1.4 API 명세서의 이름과 값에 맞췄다. MVP에 필요한 7개 테이블을 다룬다. ★ 기기 세부정보용 device_details를 더했다. (v0.2, 2026-11-23, 2026-12-14)
 
 ## 2. 테이블 한눈에 보기
 
@@ -17,6 +17,7 @@
 | notifications | 보호자에게 보여줄 알림 | 알림 목록, 읽음 처리 |
 | device_status | 급식기의 마지막 상태 | 상태 보고, 상태 보기 |
 | sensor_readings | 사료통 온도·습도·사료 무게를 1분마다 쌓는다 | 사료통 상태 보고, 사료통 상태 보기 |
+| device_details ★ | 기기 세부정보(STM32 연결, 모터, 전원)의 마지막 보고 | 기기 세부정보 보고, 기기 세부정보 보기 |
 
 ## 3. 관계 (ERD)
 
@@ -27,12 +28,13 @@ erDiagram
   devices ||--o| device_status : "상태"
   devices ||--o{ feedings : "급식 기록"
   devices ||--o{ sensor_readings : "사료통 측정"
+  devices ||--o| device_details : "세부정보"
   users ||--o{ notifications : "알림"
   feedings ||--o| notifications : "알림 생성"
 ```
 
 - 보호자 한 명에 급식기 한 대, 급식기 한 대에 강아지 한 마리다. (MVP)
-- 급식기 한 대에 설정 하나, 상태 하나, 급식 기록 여러 개, 사료통 측정값 여러 개가 있다.
+- 급식기 한 대에 설정 하나, 상태 하나, 세부정보 하나, 급식 기록 여러 개, 사료통 측정값 여러 개가 있다.
 - 알림은 보호자에게 가고, 급식 기록 한 건과 이어진다.
 
 ## 4. 테이블 상세
@@ -142,9 +144,22 @@ result가 바뀌는 순서는 다음과 같다.
 | measured_at | DATETIME | 측정 시각 |
 | created_at | DATETIME | 저장 시각 |
 
+### 4-8. device_details ★ (2026-12-14)
+
+급식기 한 대에 한 줄만 두고, 보고를 받을 때마다 덮어쓴다. 단, 늦게 도착한 예전 보고(measured_at이 저장된 값보다 앞선 것)는 덮어쓰지 않는다.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| device_id | INT | 기본키. devices의 id |
+| measured_at | DATETIME | 급식기가 잰 시각. 늦게 온 보고를 가리는 기준 |
+| details | JSON | 검증한 stm32, motor, power. 허용 목록의 칸만 저장한다. JSON을 문자열로 돌려주는 MariaDB도 읽을 때 풀어 쓴다 |
+| received_at | DATETIME | 서버가 받은 시각 |
+
+이미 만든 DB에는 `python server/manage.py migrate`가 이 테이블을 `CREATE TABLE IF NOT EXISTS`로 만든다.
+
 ## 5. 만드는 SQL
 
-`server/schema.sql`을 본다. (4-1~4-7의 표와 같은 내용이다.)
+`server/schema.sql`을 본다. (4-1~4-8의 표와 같은 내용이다.)
 
 ## 6. 계산 규칙
 

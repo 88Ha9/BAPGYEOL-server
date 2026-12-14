@@ -42,7 +42,7 @@
 
 ```
 server/                Flask 서버
-  schema.sql             MySQL 테이블 7개
+  schema.sql             MySQL 테이블 8개
   config.py              설정 (환경변수 / server/.env)
   manage.py              DB 만들기, 급식기 등록, 시연 계정, QR
   run.py                 서버 실행
@@ -54,6 +54,7 @@ server/                Flask 서버
     notifications/         알림
     status/                급식기 상태
     storage/               사료통 온도·습도·무게
+    details/               기기 세부정보 (STM32 연결, 모터, 전원)
     web/                   web/ 폴더를 / 에서 보여준다
 web/                   보호자 웹: css/style.css, js/api.js(API), js/icons.js(아이콘)
                        js/app.js(주소·메뉴), js/ui.js·util.js(공통), js/views/(화면별)
@@ -93,8 +94,8 @@ GRANT ALL PRIVILEGES ON bapgyeol.* TO 'bapgyeol'@'127.0.0.1';
 ```
 
 ```bash
-.venv/bin/python server/manage.py init-db     # 테이블 7개
-.venv/bin/python server/manage.py migrate     # 이미 만든 DB에 새 컬럼만 더한다
+.venv/bin/python server/manage.py init-db     # 테이블 8개
+.venv/bin/python server/manage.py migrate     # 이미 만든 DB에 새 테이블·컬럼만 더한다
 ```
 
 ### 3. 급식기 등록
@@ -159,7 +160,7 @@ sudo loginctl enable-linger $USER    # 로그인하지 않아도 켜지자마자
 | [docs/01-mvp-scope.md](docs/01-mvp-scope.md) | MVP 범위 |
 | [docs/02-features.md](docs/02-features.md) | 기능명세서 (F-01~F-18) |
 | [docs/03-api-spec.md](docs/03-api-spec.md) | API 명세서 (API 22개, 응답·에러 형식) |
-| [docs/04-db-design.md](docs/04-db-design.md) | DB 설계 (테이블 7개, 계산 규칙) |
+| [docs/04-db-design.md](docs/04-db-design.md) | DB 설계 (테이블 8개, 계산 규칙) |
 | [docs/06-screens.md](docs/06-screens.md) | 웹 화면 명세 |
 | [docs/기능명세서.md](docs/기능명세서.md) | 기능명세서 원문 |
 

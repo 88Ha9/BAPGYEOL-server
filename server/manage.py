@@ -23,7 +23,7 @@ from config import Config  # noqa: E402
 
 SCHEMA = Path(__file__).resolve().parent / "schema.sql"
 TABLES_DROP_ORDER = (
-    "notifications", "sensor_readings", "device_status", "feedings",
+    "notifications", "sensor_readings", "device_status", "device_details", "feedings",
     "feeding_settings", "devices", "users",
 )
 
@@ -63,12 +63,27 @@ NEW_COLUMNS = (
 )
 
 
+# 처음 만든 뒤에 더한 테이블. 만드는 SQL은 schema.sql에서 가져온다.
+NEW_TABLES = (
+    "device_details",  # 2026-12-14 기기 세부정보
+)
+
+
 def migrate(db_name):
-    """없는 컬럼만 더한다. 여러 번 실행해도 된다. 더한 컬럼 이름을 돌려준다."""
+    """없는 테이블과 컬럼만 더한다. 여러 번 실행해도 된다. 더한 테이블·컬럼 이름을 돌려준다."""
     added = []
     conn = _connect(db_name)
     try:
         with conn.cursor() as cur:
+            for table in NEW_TABLES:
+                cur.execute(
+                    "SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+                    (db_name, table))
+                if cur.fetchone():
+                    continue
+                create = next(s for s in schema_statements() if s.startswith(f"CREATE TABLE {table} "))
+                cur.execute(create.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS", 1))
+                added.append(table)
             for table, column, ddl in NEW_COLUMNS:
                 cur.execute(
                     "SELECT 1 FROM information_schema.columns "
@@ -141,7 +156,7 @@ def main():
     p.add_argument("--db", default=Config.DB_NAME)
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("init-db")
-    s.add_argument("--reset", action="store_true", help="테이블 7개를 지우고 새로 만든다")
+    s.add_argument("--reset", action="store_true", help="테이블 8개를 지우고 새로 만든다")
     sub.add_parser("migrate")
     s = sub.add_parser("add-device")
     s.add_argument("device_code")
@@ -159,7 +174,7 @@ def main():
         print(f"{args.db}: 테이블을 만들었습니다.")
     elif args.cmd == "migrate":
         added = migrate(args.db)
-        print(f"{args.db}: " + (f"{', '.join(added)} 컬럼을 더했습니다." if added else "바꿀 것이 없습니다."))
+        print(f"{args.db}: " + (f"{', '.join(added)}을(를) 더했습니다." if added else "바꿀 것이 없습니다."))
     elif args.cmd == "qr":
         urls = {"custom": args.url} if args.url else web_urls()
         for kind, url in urls.items():

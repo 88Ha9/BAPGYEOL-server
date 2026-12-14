@@ -122,6 +122,8 @@
 | 20 | PUT /account/password | ★ 비밀번호 바꾸기 | 웹 | F-17 |
 | 21 | PUT /account/device | ★ 연결된 급식기 바꾸기 | 웹 | F-17 |
 | 22 | PUT /account/pet | ★ 반려견 이름 바꾸기 | 웹 | F-17, F-18 |
+| 23 | POST /device/details | ★ 기기 세부정보 보고 | 급식기 | F-16 |
+| 24 | GET /device-details | ★ 기기 세부정보 보기 | 웹 | F-16 |
 
 ## 6. 보호자 웹 API
 
@@ -372,6 +374,42 @@
 ```json
 { "temperature_c": 24.5, "humidity_pct": 48.0, "tank_weight_g": 820, "measured_at": "2026-11-23T08:12:00+09:00" }
 ```
+
+### 7-7. 기기 세부정보 보고 POST /device/details ★ (2026-12-14)
+
+- 요청: measured_at(측정 시각, 필수), stm32, motor, power
+- 응답: received_at
+- 급식기가 60초마다 보내고, 전원·연결 상태가 바뀌면 바로 보낸다. 서버는 기기마다 가장 최근 값 한 줄만 두고(device_details), 7-5, 7-6처럼 상태 칸에 쌓지 않는다.
+- 본문에 없는 칸은 저장하지 않고 버린다 (아래 표의 칸만 저장한다). 틀리면 VALIDATION_ERROR(400)와 fields를 준다. 안쪽 칸 이름은 stm32.connected, power.v12_mv처럼 나온다.
+- 늦게 도착한 예전 보고(measured_at이 저장된 값보다 앞선 것)는 받기만 하고 저장하지 않는다. 그래서 최신 값을 덮지 않는다. (7-6의 "늦게 도착한 값" 규칙과 같다)
+
+| 칸 | 타입 | 설명 |
+| --- | --- | --- |
+| measured_at | 시각(ISO) | 필수 |
+| stm32 | 객체 | 필수 |
+| stm32.connected | true/false | 필수. STM32와 통신이 되는지 |
+| stm32.fw | 문자열(32자 이하) 또는 null | STM32 펌웨어 버전 |
+| motor | 객체 또는 null | STM32가 끊기면 null |
+| motor.state | idle, dispensing, retrieving, error 또는 null | 모터 상태 |
+| motor.bowl_home | true/false 또는 null | 그릇이 제자리에 있는지 |
+| motor.lower_motor_enabled | true/false 또는 null | 아래쪽 모터를 쓰는 중인지 |
+| power | 객체 또는 null | STM32가 끊겼거나 전원 기판을 못 읽으면 null |
+| power.state | 문자열(24자 이하) 또는 null | 지금은 init, usb_only, pd, battery, low_batt, fault. 펌웨어가 값을 늘릴 수 있어서 값은 막지 않고 길이만 본다 |
+| power.fault | 문자열(24자 이하) 또는 null | 지금은 12v_uv, 12v_ov, watchdog. 이것도 길이만 본다 |
+| power.out_12v | true/false 또는 null | 12V 출력이 켜져 있는지 |
+| power.v12_mv, power.v5_mv | 정수 또는 null | 전압(mV). 0 이상 100000 이하 |
+
+```json
+{ "measured_at": "2026-12-14T15:20:00+09:00",
+  "stm32": { "connected": true, "fw": "0.1" },
+  "motor": { "state": "idle", "bowl_home": null, "lower_motor_enabled": false },
+  "power": { "state": "battery", "fault": null, "out_12v": true, "v12_mv": 12030, "v5_mv": 5012 } }
+```
+
+**보호자 웹이 읽는 쪽: GET /device-details**
+
+- 응답: received_at, measured_at, stm32, motor, power (모양은 위 요청과 같다). 한 번도 받은 적 없으면 data가 null이다. 연결된 급식기가 없으면 FORBIDDEN(403).
+- 경고(전압이 범위를 벗어났는지 등)는 아직 만들지 않았다. 12V 허용 범위가 정해지지 않았다.
 
 ## 8. 급식 한 번의 호출 순서
 

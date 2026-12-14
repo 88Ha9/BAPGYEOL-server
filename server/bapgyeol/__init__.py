@@ -7,6 +7,7 @@
   feedings/       급식 요청·배출·식사 보고, 기록 조회, 섭취량·40분 닫기 (4.4~4.6)
   notifications/  화면 알림 (4.6)
   status/         급식기 상태 (4.5)
+  details/        기기 세부정보 (STM32 연결, 모터, 전원)
   storage/        사료통 온도·습도·무게 (4.5)
   web/            보호자 웹 화면 내려주기
 """
@@ -37,6 +38,7 @@ def create_app(overrides=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     from .accounts import routes as accounts
+    from .details import routes as details
     from .feedings import routes_device as feedings_device
     from .feedings import routes_user as feedings_user
     from .notifications import routes as notifications
@@ -47,10 +49,11 @@ def create_app(overrides=None):
 
     # 보호자 웹 API: /api/v1/...
     for bp in (accounts.user_bp, settings.user_bp, status.user_bp, feedings_user.user_bp,
-               notifications.user_bp, storage.user_bp):
+               notifications.user_bp, storage.user_bp, details.user_bp):
         app.register_blueprint(bp, url_prefix="/api/v1")
     # 급식기 API: /api/v1/device/...
-    for bp in (settings.device_bp, feedings_device.device_bp, status.device_bp, storage.device_bp):
+    for bp in (settings.device_bp, feedings_device.device_bp, status.device_bp, storage.device_bp,
+               details.device_bp):
         app.register_blueprint(bp, url_prefix="/api/v1/device")
     app.register_blueprint(web.bp)  # 마지막: / 와 web/ 정적 파일
 
