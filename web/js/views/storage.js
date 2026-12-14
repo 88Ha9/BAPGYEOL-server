@@ -42,7 +42,7 @@ const yesNo = (v, yes, no) => (none(v) ? NA : v ? yes : no);
 const volt = (mv) => (none(mv) ? NA : `${(mv / 1000).toFixed(2)}V`);
 
 function detailsHtml(d) {
-  if (!d) return `<div class="empty"><p class="note">아직 받은 정보가 없어요.<br>급식기가 1분마다 보내 줘요.</p></div>`;
+  if (!d) return `<div class="empty"><p class="note">아직 받은 정보가 없어요.<br>급식기가 보내 주면 여기에 나와요.</p></div>`;
   const row = (t, v, cls = "") => `<div class="dt-row"><span class="note">${t}</span><b class="${cls}">${v}</b></div>`;
   const group = (title, rows, missing) => `<section class="dt-group"><h3>${title}</h3>${rows || `<p class="note">${missing}</p>`}</section>`;
   const { stm32, motor, power } = d;
@@ -60,7 +60,13 @@ function detailsHtml(d) {
     <p class="note dt-foot">${m < 1 ? "방금" : fmtAgo(m)} 보고한 값이에요</p>`;
 }
 
+// 팝업이 열려 있는 동안 1초마다 읽는다 (시연에서 값이 바로 바뀌는 것을 보여 주려고). 느린 응답이 겹치지 않게 한 번에 하나만 부른다
+const DETAILS_MS = 1000;
+let detailsBusy = false;
+
 async function fillDetails(el) {
+  if (detailsBusy) return;
+  detailsBusy = true;
   try {
     const d = await Api.deviceDetails();
     if (el.isConnected) el.innerHTML = detailsHtml(d);
@@ -68,12 +74,17 @@ async function fillDetails(el) {
     if (!onError(e) && el.isConnected && !el.querySelector(".dt-group")) {
       el.innerHTML = `<p class="note">정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>`;
     }
+  } finally {
+    detailsBusy = false;
   }
 }
 
 function openDetails() {
-  openSheet("기기 추가정보", `<div data-details>${skel("100%", 200, 8)}</div>`,
-    (body) => fillDetails(body.querySelector("[data-details]")), "dialog");
+  openSheet("기기 추가정보", `<div data-details>${skel("100%", 200, 8)}</div>`, (body) => {
+    const el = body.querySelector("[data-details]");
+    fillDetails(el);
+    const timer = setInterval(() => (el.isConnected ? fillDetails(el) : clearInterval(timer)), DETAILS_MS); // 닫으면 멈춘다
+  }, "dialog");
 }
 
 function storageView() {
@@ -85,8 +96,6 @@ function storageView() {
       const [st, settings] = await Promise.all([Api.storage(), Api.getSettings()]);
       const body = $("#env-body");
       if (body) body.innerHTML = storageHtml(st, settings);
-      const open = sheetRoot.querySelector("[data-details]"); // 팝업이 열려 있으면 같이 새로 읽는다
-      if (open) fillDetails(open);
     } catch (e) { onError(e); }
   };
   load();
