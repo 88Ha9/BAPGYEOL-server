@@ -1,0 +1,1 @@
+"""화면 알림 (WBS 4.6, API 9~11). 종류는 MEAL_DONE, DISPENSE_FAILED."""

@@ -1,0 +1,15 @@
+# 밥결 서버 (Flask). 서버 컴퓨터가 켜지면 저절로 시작하고, 꺼지면 다시 켠다.
+# 설치: README "서버로 올리면 자동 실행" 5단계. 코드는 ~/BAPGYEOL-server 에 있다고 본다.
+[Unit]
+Description=BAPGYEOL server
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/BAPGYEOL-server
+ExecStart=%h/BAPGYEOL-server/.venv/bin/python server/run.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

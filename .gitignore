@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# 비밀값·기기 키: 저장소에 올리지 않는다
+server/.env
+*.local.sql
+*.key
+
+# 만든 QR (주소가 바뀌면 다시 만든다)
+qr/
+
+# Visual Studio Code
+.vscode/
+
+# Claude
+CLAUDE.md
+.claude/
+.omc/
+
+.DS_Store
+88Ag9-handoff.zip
